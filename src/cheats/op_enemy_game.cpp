@@ -32,7 +32,7 @@ namespace OpEnemyGame
 		GetHandleFn  g_getHandle  = nullptr;
 		FragmentFn   g_fragment   = nullptr;
 
-		// How often the live enemies are looked up again among the game's objects.
+		// How often the live enemies are looked up again among the world's actors.
 		constexpr ULONGLONG kScanMs = 1000;
 
 		// One live enemy actor. The actor and its agent are weak references: they are validated
@@ -59,10 +59,17 @@ namespace OpEnemyGame
 		std::atomic<bool>                        g_oneHit{ false };
 		bool                                     g_tickRegistered = false;
 
+		// The loader's engine allocator, which frees the actor list the engine hands back. Null without it.
+		IPluginHooks* EngineAllocator()
+		{
+			IPluginHooks* hooks = GetHooks();
+			return hooks && hooks->Memory && hooks->Memory->IsAllocatorAvailable() ? hooks : nullptr;
+		}
+
 		bool Available()
 		{
 			return ServerUtilityFields::CheatEnemy.On() && g_weakAssign && g_getHandle && g_fragment
-				&& PluginMap::MassEntityManagerField.offset >= 0;
+				&& PluginMap::MassEntityManagerField.offset >= 0 && EngineAllocator();
 		}
 
 		// ---- Game access. Each helper takes one live object fetched this tick and touches it inside the
@@ -293,14 +300,14 @@ namespace OpEnemyGame
 
 		// ---- Tracking
 
-		// Looks the live, non-pooled enemy actors up among the game's objects, keeping the state of the
+		// Looks the live, non-pooled enemy actors up among the world's actors, keeping the state of the
 		// ones already tracked. An enemy that left the list while its AI was off (it went back into the
 		// pool) is put back first, since the pool hands the same actor out again. Game thread.
 		void Rescan(SDK::UWorld* world, bool ai, bool oneHit)
 		{
 			SDK::UClass* enemyClass = SDK::AMassEnemyCharacterBase::StaticClass();
-			auto& gobjects = SDK::UObject::GObjects;
-			if (!enemyClass || !gobjects)
+			IPluginHooks* allocator = EngineAllocator();
+			if (!enemyClass || !allocator)
 				return;
 
 			std::unordered_map<SDK::AMassEnemyCharacterBase*, size_t> previous;
@@ -312,14 +319,13 @@ namespace OpEnemyGame
 			std::vector<char> kept(g_enemies.size(), 0);
 
 			std::vector<Tracked> found;
-			const int32_t count = gobjects->Num();
-			for (int32_t i = 0; i < count; ++i)
+			// The engine's own by-class query: its cost follows the number of enemies, not of objects.
+			SDK::TArray<SDK::AActor*> actors;
+			SDK::UGameplayStatics::GetAllActorsOfClass(world, enemyClass, &actors);
+			for (int32_t i = 0; i < actors.Num(); ++i)
 			{
-				SDK::UObject* obj = gobjects->GetByIndex(i);
-				if (!obj || !obj->Class || obj->IsDefaultObject() || !obj->IsA(enemyClass))
-					continue;
-				auto* enemy = static_cast<SDK::AMassEnemyCharacterBase*>(obj);
-				if (IsPooled_SEH(enemy))
+				auto* enemy = static_cast<SDK::AMassEnemyCharacterBase*>(actors[i]);
+				if (!enemy || IsPooled_SEH(enemy))
 					continue;
 
 				auto it = previous.find(enemy);
@@ -335,6 +341,9 @@ namespace OpEnemyGame
 					found.push_back(t);
 				}
 			}
+			// The list's buffer came from the engine allocator; return it there.
+			if (actors.GetDataPtr())
+				allocator->Memory->Free(const_cast<SDK::AActor**>(actors.GetDataPtr()));
 
 			for (size_t i = 0; i < g_enemies.size(); ++i)
 			{
