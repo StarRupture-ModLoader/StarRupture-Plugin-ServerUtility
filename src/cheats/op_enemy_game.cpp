@@ -321,7 +321,8 @@ namespace OpEnemyGame
 			for (int32_t i = 0; i < count; ++i)
 			{
 				SDK::UObject* obj = gobjects->GetByIndex(i);
-				if (obj && obj->Class && !obj->IsDefaultObject() && obj->IsA(enemyClass))
+				if (obj && obj->Class && !obj->IsDefaultObject() && obj->IsA(enemyClass)
+				    && ObjectRef<SDK::UObject>(obj).Get())
 					out.push_back(static_cast<SDK::AMassEnemyCharacterBase*>(obj));
 			}
 			return true;

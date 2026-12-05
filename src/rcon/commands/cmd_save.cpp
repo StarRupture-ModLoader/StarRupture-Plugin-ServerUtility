@@ -11,6 +11,7 @@
 #if defined(MODLOADER_SERVER_BUILD) || defined(MODLOADER_CLIENT_BUILD)
 #  include "CoreUObject_classes.hpp"
 #  include "server_utility_fields.h"
+#  include "object_ref.h"
 #  define CMD_SAVE_HAS_SDK 1
 #else
 #  define CMD_SAVE_HAS_SDK 0
@@ -90,7 +91,8 @@ namespace Cmd_Save
 				if (obj->IsDefaultObject())
 					continue;
 
-				if (objClass->GetName() == "CrSaveSubsystem")
+				// A subsystem of a world being torn down stays in the list, marked dead, until collected.
+				if (objClass->GetName() == "CrSaveSubsystem" && ObjectRef<SDK::UObject>(obj).Get())
 				{
 					subsystem = obj;
 					break;

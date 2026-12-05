@@ -5,6 +5,7 @@
 #include "game_signatures.h"
 #include "policy_map.h"
 #include "object_serial.h"
+#include "object_ref.h"
 
 #include <Windows.h>
 #include <cstdint>
@@ -76,6 +77,13 @@ static SDK::UClass* ClassOf(SDK::UObject* obj)
 	return at ? *at : nullptr;
 }
 
+// An object the engine has not marked as garbage or started destroying (the SDK's ObjectRef check).
+// Good for this tick only.
+static bool IsLive(SDK::UObject* obj)
+{
+	return ObjectRef<SDK::UObject>(obj).Get() != nullptr;
+}
+
 // Live (non-CDO) instances of exactly this class, subclasses excluded. Walks GObjects once,
 // comparing class pointers.
 template <typename T>
@@ -91,7 +99,7 @@ static std::vector<T*> FindInstances()
 	for (int32_t i = 0; i < count; ++i)
 	{
 		SDK::UObject* obj = gobjects->GetByIndex(i);
-		if (obj && ClassOf(obj) == cls && !obj->IsDefaultObject())
+		if (obj && ClassOf(obj) == cls && !obj->IsDefaultObject() && IsLive(obj))
 			out.push_back(static_cast<T*>(obj));
 	}
 	return out;
@@ -113,7 +121,7 @@ static std::vector<T*> FindInstancesOf(SDK::UClass* cls)
 		SDK::UObject* obj = gobjects->GetByIndex(i);
 		if (!obj || !ClassOf(obj) || obj->IsDefaultObject())
 			continue;
-		if (obj->IsA(cls))
+		if (obj->IsA(cls) && IsLive(obj))
 			out.push_back(static_cast<T*>(obj));
 	}
 	return out;
