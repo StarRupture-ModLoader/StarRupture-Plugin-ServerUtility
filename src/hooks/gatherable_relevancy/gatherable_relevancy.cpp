@@ -37,6 +37,9 @@ static std::string g_worldName;      // world the pending work belongs to, for t
 // missing (a world with no gatherable subsystem, say).
 static constexpr int kMaxLiveTicks = 600;
 
+// Each look for the rep actor walks every object, so it is not repeated every tick.
+static constexpr int kLiveRetryTicks = 30;
+
 // Ticks between the live re-route and the seed resync. The subsystem's own
 // TryLoading retries on a 3 s timer until the rep actor exists, and the
 // resync must run after it has restored the saved seed; a couple of seconds
@@ -73,23 +76,22 @@ static SDK::UClass* ClassOf(SDK::UObject* obj)
 	return at ? *at : nullptr;
 }
 
-// Live (non-CDO) instances of a class, by class name. Walks GObjects once.
+// Live (non-CDO) instances of exactly this class, subclasses excluded. Walks GObjects once,
+// comparing class pointers.
 template <typename T>
-static std::vector<T*> FindInstances(const char* className)
+static std::vector<T*> FindInstances()
 {
 	std::vector<T*> out;
+	SDK::UClass* cls = T::StaticClass();
 	auto& gobjects = SDK::UObject::GObjects;
-	if (!gobjects)
+	if (!gobjects || !cls)
 		return out;
 
 	const int32_t count = gobjects->Num();
 	for (int32_t i = 0; i < count; ++i)
 	{
 		SDK::UObject* obj = gobjects->GetByIndex(i);
-		SDK::UClass* objClass = obj ? ClassOf(obj) : nullptr;
-		if (!objClass || obj->IsDefaultObject())
-			continue;
-		if (objClass->GetName() == className)
+		if (obj && ClassOf(obj) == cls && !obj->IsDefaultObject())
 			out.push_back(static_cast<T*>(obj));
 	}
 	return out;
@@ -223,7 +225,7 @@ static void ApplyToClassDefault()
 // Returns true when done (applied, or nothing to apply); false to retry next tick.
 static bool ApplyToLiveGraph()
 {
-	auto actors = FindInstances<SDK::ACrGatherableSpawnersRepActor>("CrGatherableSpawnersRepActor");
+	auto actors = FindInstances<SDK::ACrGatherableSpawnersRepActor>();
 	if (actors.empty())
 		return false;   // not spawned yet
 
@@ -232,7 +234,7 @@ static bool ApplyToLiveGraph()
 	if (g_faulted)
 		return true;
 
-	auto graphs = FindInstances<SDK::UCrReplicationGraph>("CrReplicationGraph");
+	auto graphs = FindInstances<SDK::UCrReplicationGraph>();
 	if (graphs.empty())
 	{
 		// No graph means no net driver yet (or the graph is disabled); the CDO
@@ -336,7 +338,7 @@ static void CollectLocalSeeds(const PluginField<int32_t>& localSeed, std::map<in
 // Returns true when done (written, or nothing can be written); false to retry.
 static bool ResyncSeed()
 {
-	auto actors = FindInstances<SDK::ACrGatherableSpawnersRepActor>("CrGatherableSpawnersRepActor");
+	auto actors = FindInstances<SDK::ACrGatherableSpawnersRepActor>();
 	if (actors.empty())
 	{
 		LOG_WARN("[GatherableFix] Rep actor gone before the seed resync ran - nothing to write");
@@ -427,7 +429,9 @@ static void OnTick(float /*deltaSeconds*/)
 	if (!g_livePending)
 		return;
 
-	if (ApplyToLiveGraph())
+	// Look on the first tick, then every kLiveRetryTicks, and on the last tick of the wait.
+	const bool due = g_liveTicks % kLiveRetryTicks == 0 || g_liveTicks == kMaxLiveTicks - 1;
+	if (due && ApplyToLiveGraph())
 	{
 		g_livePending = false;
 		if (g_seedResync)
