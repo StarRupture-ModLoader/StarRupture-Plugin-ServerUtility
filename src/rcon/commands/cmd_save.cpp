@@ -91,7 +91,7 @@ namespace Cmd_Save
 				if (obj->IsDefaultObject())
 					continue;
 
-				// A subsystem of a world being torn down stays in the list, marked dead, until collected.
+				// Skip an instance that is marked as garbage or being destroyed.
 				if (objClass->GetName() == "CrSaveSubsystem" && ObjectRef<SDK::UObject>(obj).Get())
 				{
 					subsystem = obj;
