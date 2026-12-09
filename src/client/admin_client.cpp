@@ -12,7 +12,7 @@ namespace AdminClient
 {
 	namespace
 	{
-		const char* const kNeedsLoader = "The in-game admin needs a newer mod loader.";
+		const char* const kNeedsLoader = "The in-game admin needs Mod Loader 1.28.0 or newer.";
 		const char* const kNoAddress = "Couldn't read this server's address, so pairing is off for now.";
 
 		// Measure, then read. False for -1 or an empty text.

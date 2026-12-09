@@ -227,6 +227,13 @@ jobs:
             $pdbSrc = [System.IO.Path]::ChangeExtension($dllSrc, ".pdb")
             if (Test-Path $pdbSrc) { Copy-Item $pdbSrc "$staging\$name.pdb" }
 
+            # The admin page the server serves from Plugins\<name>\admin\ (server only)
+            if ($variant -eq "Server") {
+              $adminDir = "$staging\$name\admin"
+              New-Item -ItemType Directory -Force $adminDir | Out-Null
+              Copy-Item "$ws\Plugins\$name\admin\index.html" "$adminDir\index.html" -ErrorAction Stop
+            }
+
             Compress-Archive -Path "$ws\staging-$varLower\*" -DestinationPath "$ws\$name-$variant-$tag.zip"
             Write-Host "Created plugin ZIP: $name-$variant-$tag.zip"
           }

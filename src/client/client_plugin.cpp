@@ -1,7 +1,7 @@
 // ServerUtility, client half: the in-game admin tool. Reads no game values and
 // touches no UObjects; it only exchanges plugin packets with the server half.
 #ifndef MODLOADER_CLIENT_BUILD
-#error "The client half calls loader interface 80 and is built only in the Client configurations"
+#error "The client half is built only in the Client configurations"
 #endif
 #include "plugin.h"
 #include "plugin_helpers.h"
@@ -79,6 +79,9 @@ static PluginInfo s_pluginInfo = {
 	PLUGIN_MAP_MIGRATED
 };
 
+// Lets a loader with interface 80 or newer report its level, so the two optional calls turn on.
+PLUGIN_EXPORT_HOST_INFO()
+
 extern "C" {
 __declspec(dllexport) PluginInfo* GetPluginInfo()
 {
@@ -114,20 +117,25 @@ __declspec(dllexport) bool PluginInit(IPluginSelf* self)
 			s->hooks->Network->SendPacketToServer(s, AdminWire::kPacketTag,
 				reinterpret_cast<const uint8_t*>(msg.data()), msg.size());
 	};
-	// Loader interface 80 always has the call; a null pointer leaves readAddress empty, which the client reports as an old loader.
-	if (self->hooks->Network->GetServerAddress)
+	// The server address (interface 80) and the declared features (interface 80) are optional: a
+	// loader below 80 leaves both reads empty, and the client reports that it needs a newer loader.
+	if (PluginOptServerAddress(self->hooks->Network))
 		env.readAddress = [](char* buf, size_t size) -> int
 		{
 			IPluginSelf* s = g_self;
-			if (!s || !s->hooks || !s->hooks->Network || !s->hooks->Network->GetServerAddress) return -1;
-			return s->hooks->Network->GetServerAddress(buf, size);
+			if (!s || !s->hooks) return -1;
+			PluginGetServerAddressFunc read = PluginOptServerAddress(s->hooks->Network);
+			return read ? read(buf, size) : -1;
 		};
-	env.readDeclaredFeatures = [](char* buf, size_t size) -> int
-	{
-		IPluginSelf* s = g_self;
-		if (!s || !s->hooks || !s->hooks->Registry || !s->hooks->Registry->GetDeclaredFeatures) return -1;
-		return s->hooks->Registry->GetDeclaredFeatures(buf, size);
-	};
+	if (PluginOptRegistry(self->hooks))
+		env.readDeclaredFeatures = [](char* buf, size_t size) -> int
+		{
+			IPluginSelf* s = g_self;
+			if (!s || !s->hooks) return -1;
+			IPluginRegistry* reg = PluginOptRegistry(s->hooks);
+			if (!reg || !reg->GetDeclaredFeatures) return -1;
+			return reg->GetDeclaredFeatures(buf, size);
+		};
 	env.now = &NowSeconds;
 	env.storePath = PairingStorePath();
 	g_client = std::make_unique<AdminClient::Client>(env);

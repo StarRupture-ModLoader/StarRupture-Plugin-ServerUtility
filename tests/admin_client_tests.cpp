@@ -29,7 +29,7 @@ namespace
 	const std::string kOtherAddr = "10.0.0.2:7777";
 	const char* const kMismatchText = "This server's address doesn't match the one you paired with. Ask the host for a new code.";
 	const char* const kNoAddressText = "Couldn't read this server's address, so pairing is off for now.";
-	const char* const kLoaderText = "The in-game admin needs a newer mod loader.";
+	const char* const kLoaderText = "The in-game admin needs Mod Loader 1.28.0 or newer.";
 
 	// A loader read that returns `text` (its full length; copies what fits when given a buffer).
 	std::function<int(char*, size_t)> FakeRead(const std::string& text)
