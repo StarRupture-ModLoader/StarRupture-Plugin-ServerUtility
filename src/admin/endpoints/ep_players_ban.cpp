@@ -2,6 +2,7 @@
 #include "../admin_json.h"
 #include "../session/session_store.h"
 #include "../admin_gamethread.h"
+#include "kick_via_ops.h"
 
 #include <fstream>
 #include <cstdio>
@@ -15,7 +16,6 @@
 #  include "SDK/Engine_classes.hpp"
 #  include "plugin_map.h"
 #  include "../../rcon/listed_players.h"
-#  include "../../host_rules/removal.h"
 #  define BAN_HAS_SDK 1
 #else
 #  define BAN_HAS_SDK 0
@@ -56,44 +56,6 @@ static bool AppendBan(const PlayerInfo& player)
 	return f.good();
 }
 
-#if BAN_HAS_SDK
-// Kept out of the __try frame below: the empty reason is a std::string.
-static void KickPlayerController(SDK::APlayerController* pc)
-{
-	Removal::Kick(pc, std::string());
-}
-
-// No C++ objects with destructors in this frame — SEH is legal.
-// playerIndex is a players/list index; expectedName and expectedId are what the list showed at it.
-// Returns nullptr once that player is kicked, or an error JSON string.
-static const char* BanPlayer_SEH(int playerIndex, const wchar_t* expectedName, const char* expectedId)
-{
-	__try
-	{
-		auto* world = static_cast<SDK::UWorld*>(PluginSdkRuntime::GetWorld());
-		if (!world) return R"({"ok":false,"error":"world unavailable"})";
-
-		if (!ServerUtilityFields::PlayerActions.On()) return R"({"ok":false,"error":"player actions unavailable"})";
-
-		SDK::AGameStateBase* gs = ListedPlayers::GameStateOf(world);
-		if (!gs) return R"({"ok":false,"error":"game state unavailable"})";
-
-		SDK::APlayerState* ps = ListedPlayers::Find(gs, playerIndex, expectedName, expectedId);
-		if (!ps) return R"({"ok":false,"error":"player not found"})";
-
-		SDK::APlayerController* pc = static_cast<SDK::APlayerController*>(ListedPlayers::OwnerOf(ps));
-		if (!pc) return R"({"ok":false,"error":"player controller unavailable"})";
-
-		KickPlayerController(pc);
-		return nullptr;
-	}
-	__except (EXCEPTION_EXECUTE_HANDLER)
-	{
-		return R"({"ok":false,"error":"exception during ban"})";
-	}
-}
-#endif
-
 namespace Ep_PlayersBan
 {
 	void Handle(const PluginHttpRequest* req, PluginHttpResponse* resp)
@@ -128,9 +90,9 @@ namespace Ep_PlayersBan
 			if (!ListedPlayers::Resolve(playerIndex, listedId, listedName, listed, position, refusal))
 				return "{\"ok\":false,\"error\":\"" + AdminJson::Escape(refusal) + "\"}";
 
-			const std::wstring expectedName = ListedPlayers::ToWide(listed.name);
-			if (const char* error = BanPlayer_SEH(position, expectedName.c_str(), listed.id.c_str()))
-				return error;
+			const std::string error = KickViaOps::Kick(listed.id);
+			if (!error.empty())
+				return KickViaOps::ErrorJson(error);
 
 			// The list entry is the player just kicked.
 			if (!AppendBan(listed))

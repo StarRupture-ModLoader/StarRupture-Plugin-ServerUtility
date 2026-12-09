@@ -417,6 +417,8 @@
     <ClInclude Include="admin\admin_panel.h" />
     <ClInclude Include="admin\admin_json.h" />
     <ClInclude Include="admin\admin_gamethread.h" />
+    <ClInclude Include="admin\gt_jobs.h" />
+    <ClInclude Include="admin\endpoints\kick_via_ops.h" />
     <ClInclude Include="admin\session\session_store.h" />
     <ClInclude Include="admin\endpoints\ep_auth_login.h" />
     <ClInclude Include="admin\endpoints\ep_players_list.h" />

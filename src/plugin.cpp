@@ -17,6 +17,7 @@
 #include "rcon/commands/cmd_hostrules.h"
 #include "rcon/commands/cmd_stacksize.h"
 #include "admin/admin_panel.h"
+#include "admin/admin_gamethread.h"
 #include "host_rules/removal.h"
 #include "host_rules/admin_claim.h"
 #include "host_rules/ingame_admin.h"
@@ -100,6 +101,7 @@ static void OnEngineShutdown()
 {
 	LOG_INFO("Engine shutting down - removing hooks...");
 	AdminPanel::Shutdown(g_self);
+	AdminGT::Shutdown();
 #ifdef MODLOADER_SERVER_BUILD
 	CheatNet::Shutdown();
 	CheatLedgerGame::Shutdown();

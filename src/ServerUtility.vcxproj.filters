@@ -196,6 +196,12 @@
     <ClInclude Include="admin\admin_gamethread.h">
       <Filter>admin</Filter>
     </ClInclude>
+    <ClInclude Include="admin\gt_jobs.h">
+      <Filter>admin</Filter>
+    </ClInclude>
+    <ClInclude Include="admin\endpoints\kick_via_ops.h">
+      <Filter>admin</Filter>
+    </ClInclude>
     <ClInclude Include="admin\session\session_store.h">
       <Filter>admin\session</Filter>
     </ClInclude>

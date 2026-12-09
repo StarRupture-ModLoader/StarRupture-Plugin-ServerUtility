@@ -119,7 +119,8 @@ namespace AdminOps
 
 		Result timeout;
 		timeout.ok = false;
-		timeout.text = shared->started.load(std::memory_order_acquire) ? "May have applied. Refresh to check." : "game thread timeout";
+		timeout.text = shared->started.load(std::memory_order_acquire) ? "May have applied. Refresh to check."
+			         : AdminGT::Queue().Stopped() ? "shutting down" : "game thread timeout";
 		timeout.revision = Revision();
 		return timeout;
 	}
