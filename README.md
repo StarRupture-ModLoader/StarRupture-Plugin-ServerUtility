@@ -233,6 +233,8 @@ All endpoints return `{"ok": false, "error": "<reason>"}` on failure, with an ap
 
 > **Needs ModLoader 1.27.0 or newer (plugin interface 79).** Older loaders refuse to load this build of ServerUtility and say a newer loader is needed.
 
+> On the new game build, use v1.28.1 or newer.
+
 ServerUtility takes its game addresses and member offsets from the mod loader's version object map (the version map), so the same DLL runs on every server build the version map covers. The plugin has no values of its own. If the version map has no row for one of the engine members behind a single feature (the player list, admin player actions, the gatherable relevancy fix, the RCON `save` command or player lookup), that feature is switched off and the log says so. If it has no row for anything else the plugin needs, the plugin is refused. After a game update, update the mod loader to get the new rows.
 
 On a dedicated server, keep the mod loader up to date. It carries the version map rows for each server build.
