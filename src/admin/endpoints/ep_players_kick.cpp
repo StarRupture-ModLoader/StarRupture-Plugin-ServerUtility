@@ -45,7 +45,7 @@ namespace Ep_PlayersKick
 			if (!ListedPlayers::Resolve(playerIndex, listedId, listedName, listed, position, refusal))
 				return "{\"ok\":false,\"error\":\"" + AdminJson::Escape(refusal) + "\"}";
 
-			const std::string error = KickViaOps::Kick(listed.id);
+			const std::string error = KickViaOps::Kick(position, listed, "kick");
 			return error.empty() ? std::string(R"({"ok":true})") : KickViaOps::ErrorJson(error);
 #else
 			return R"({"ok":false,"error":"SDK not available in this build"})";

@@ -276,6 +276,10 @@ __declspec(dllexport) void PluginShutdown()
 {
 	LOG_INFO("Plugin shutting down...");
 
+	// Unload and RELOAD do not call OnEngineShutdown, so retire the queued panel
+	// jobs here too. Safe to run twice.
+	AdminGT::Shutdown();
+
 	// Hook removal and RCON shutdown are handled in OnEngineShutdown() which fires
 	// before UObject teardown.  By the time PluginShutdown is called (explicit
 	// FreeLibrary only) those resources have already been released.

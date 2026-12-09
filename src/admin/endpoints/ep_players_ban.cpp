@@ -13,8 +13,6 @@
 #include <windows.h>
 
 #if defined(MODLOADER_SERVER_BUILD) || defined(MODLOADER_CLIENT_BUILD)
-#  include "SDK/Engine_classes.hpp"
-#  include "plugin_map.h"
 #  include "../../rcon/listed_players.h"
 #  define BAN_HAS_SDK 1
 #else
@@ -90,7 +88,7 @@ namespace Ep_PlayersBan
 			if (!ListedPlayers::Resolve(playerIndex, listedId, listedName, listed, position, refusal))
 				return "{\"ok\":false,\"error\":\"" + AdminJson::Escape(refusal) + "\"}";
 
-			const std::string error = KickViaOps::Kick(listed.id);
+			const std::string error = KickViaOps::Kick(position, listed, "ban");
 			if (!error.empty())
 				return KickViaOps::ErrorJson(error);
 
