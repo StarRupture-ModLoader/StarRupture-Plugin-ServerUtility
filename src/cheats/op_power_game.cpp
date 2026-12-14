@@ -186,7 +186,7 @@ namespace OpPowerGame
 				for (int32_t i = 0; i < traits->Num(); ++i)
 				{
 					SDK::UMassEntityTraitBase* trait = (*traits)[i];
-					if (trait && trait->Class && trait->Class->GetName() == "CrElectricityTrait")
+					if (trait && trait->Class && _stricmp(trait->Class->GetName().c_str(), "CrElectricityTrait") == 0)
 						return ElectricityParameters.In(trait);
 				}
 			}

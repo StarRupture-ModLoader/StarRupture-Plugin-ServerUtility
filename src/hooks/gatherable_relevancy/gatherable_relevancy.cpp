@@ -89,7 +89,7 @@ static std::vector<T*> FindInstances(const char* className)
 		SDK::UClass* objClass = obj ? ClassOf(obj) : nullptr;
 		if (!objClass || obj->IsDefaultObject())
 			continue;
-		if (objClass->GetName() == className)
+		if (_stricmp(objClass->GetName().c_str(), className) == 0)
 			out.push_back(static_cast<T*>(obj));
 	}
 	return out;

@@ -90,7 +90,7 @@ namespace Cmd_Save
 				if (obj->IsDefaultObject())
 					continue;
 
-				if (objClass->GetName() == "CrSaveSubsystem")
+				if (_stricmp(objClass->GetName().c_str(), "CrSaveSubsystem") == 0)
 				{
 					subsystem = obj;
 					break;
